@@ -1,20 +1,29 @@
-# SOKORA
+# ElimuSmartSystem
 
-SOKORA is a Tanzania-focused public marketplace concept combining short videos, product photos, and business discovery.
+ElimuSmartSystem is an offline-first school results and administration workspace for Tanzanian primary schools, secondary schools (O-Level and A-Level), and teacher colleges. It is being developed in the existing SOKORA repository and keeps the existing Cloudflare Workers deployment target.
 
-## First milestone
-- React Native + Expo Android app foundation
-- Public-first home feed layout
-- Swahili-first interface
-- Navigation shell for Home, Discover, Create/Sell, Inbox, and Profile
+## Current frontend milestone
+- Student register with local browser persistence
+- Examination marks entry, subject analysis, class ranking, Best Ten and Last Ten
+- Fee and contribution balances
+- Lesson plan creation and local export
+- Timetable starter generator and teacher load summary
+- Loan register with configurable percentage interest and repayment tracking
+- JSON backup and restore; CSV result export; print view
+- Installable PWA shell with service-worker caching for offline reopening
 
-## Planned next milestones
-1. Verify and run the mobile app.
-2. Add real video and photo media support.
-3. Add accounts, customer profiles, and business profiles.
-4. Connect a backend API and inspect the existing Neon database before any schema changes.
-5. Add product listings, messaging, moderation, and orders.
-6. Evaluate hosting and media storage options before production deployment.
+## Run locally
+```bash
+npm install
+npm run dev
+npm run build
+```
+
+## Deploy
+The existing Cloudflare Worker name and Hyperdrive binding are deliberately retained to avoid changing the current hosting endpoint or touching the existing Neon database. Deploy using the repository's configured Cloudflare workflow after the build is verified.
+
+## Offline and data notes
+This is a browser-based offline-first application. Records entered in a browser are saved in that browser's local storage on that device. Use Backup regularly and keep the JSON file somewhere safe. A backup does not automatically synchronize between devices. SMS, remote parent access, multi-device synchronization, production authentication, and full-school timetable optimization require later backend work and internet connectivity.
 
 ## Important
-The first screen is a UI foundation, not a complete marketplace. Do not put database passwords, API keys, or other secrets in this repository.
+The timetable generator currently creates a draft for one class at a time. It does not yet claim a globally collision-free timetable across all classes, teachers, rooms and lab resources. The full constraint solver is a planned next milestone.
