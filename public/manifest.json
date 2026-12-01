@@ -1,21 +1,14 @@
 {
   "id": "/",
-  "name": "ElimuSmartSystem — Usimamizi wa Shule",
+  "name": "ElimuSmartSystem — School & Business Management",
   "short_name": "ElimuSmart",
-  "description": "Mfumo wa usimamizi wa shule za Tanzania.",
+  "description": "Offline-first mfumo wa matokeo, ada, lesson plans, ratiba na mikopo.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#F4F6FA",
   "theme_color": "#174F8D",
   "lang": "sw-TZ",
-  "icons": [
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "icons": [{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
 }
