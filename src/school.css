@@ -3,3 +3,23 @@
 @media(max-width:1150px){.es-sidebar{width:220px;flex-basis:220px}.es-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.es-dashboard-grid{grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr)}.es-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.es-sidebar{width:70px;flex-basis:70px;padding:18px 9px}.es-brand{padding:0 5px 25px}.es-brand>div+div,.es-school-switch>span:not(.es-school-avatar),.es-nav-label,.es-nav button>span:not(.es-icon),.es-nav i,.es-sidebar-bottom>div:not(.es-help-icon),.es-sidebar-bottom button,.es-profile>div:not(.es-avatar),.es-profile button{display:none}.es-school-switch{justify-content:center;padding:8px}.es-nav button{justify-content:center;padding:12px 0}.es-icon{font-size:19px}.es-sidebar-bottom,.es-profile{justify-content:center}.es-sidebar-bottom{padding:10px 0}.es-dashboard-grid{grid-template-columns:1fr}.es-welcome-row{align-items:flex-start;flex-direction:column}.es-date-pill{display:none}}
 @media(max-width:560px){.es-sidebar{display:none}.es-topbar{height:58px;padding:0 15px}.es-mobile-menu{display:block;border:0;background:transparent;color:#526176;font-size:19px}.es-breadcrumb{margin-right:auto;margin-left:10px;font-size:11px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.es-help-button{padding:7px}.es-help-button span{display:none}.es-top-actions{gap:10px}.es-top-actions>.es-avatar{width:30px;height:30px;flex-basis:30px}.es-content{padding:23px 13px 15px}.es-welcome-row h1{font-size:24px}.es-welcome-row p{font-size:11px;line-height:1.6}.es-notice{align-items:flex-start;line-height:1.5}.es-stats{gap:9px}.es-stats article{padding:13px 12px}.es-stat-top{font-size:10px}.es-stat-icon{width:28px;height:28px}.es-stats article>strong{font-size:24px}.es-stats article>small{font-size:9px}.es-spark{font-size:18px}.es-panel{padding:15px 12px}.es-panel-heading h2{font-size:13px}.es-panel-heading p{line-height:1.5}.es-panel-heading>button{font-size:9px}.es-chart{gap:4px;padding:0}.es-chart-column small{font-size:8px}.es-table th,.es-table td{padding:11px 9px}.es-students .es-table-tools{flex-wrap:wrap}.es-table-tools label{flex-basis:100%}.es-table-tools>button{height:35px}.es-module-panel{padding:12px}.es-module-banner{padding:13px;align-items:flex-start}.es-module-grid{grid-template-columns:1fr}.es-module-card{padding:14px}.es-footer{font-size:9px}.es-form-row{grid-template-columns:1fr}.es-modal{padding:22px 18px}.es-modal-actions{flex-wrap:wrap}}
+
+/* ElimuSmartSystem application additions */
+.es-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:18px;align-items:end}
+.es-field{display:flex;flex-direction:column;gap:7px;color:#58677b;font-size:11px;font-weight:700}
+.es-field input,.es-field select,.es-field textarea,.es-search{width:100%;border:1px solid #dfe6ef;border-radius:8px;padding:11px 12px;background:#fff;color:#26354a;font:inherit;font-size:12px;min-width:0}
+.es-field textarea{min-height:80px;resize:vertical}
+.es-wide{grid-column:1/-1}
+.es-form-grid>.es-primary-button{justify-self:start}
+.es-search{margin-top:16px;max-width:360px}
+.es-shortcut{text-align:left;cursor:pointer;color:inherit;background:white}
+.es-shortcut b{font-size:11px;color:#2865a3}
+.es-record{border:1px solid #e7ecf2;border-radius:10px;padding:14px;margin-top:12px}
+.es-record b,.es-record span{display:block}
+.es-record span,.es-record p{font-size:11px;color:#7b8899;margin:7px 0}
+.es-record button,.es-table button{border:1px solid #dce5ef;background:#f7faff;color:#2b659f;padding:7px 10px;border-radius:7px;font-size:10px}
+.es-import{position:relative;overflow:hidden;cursor:pointer}
+.es-import input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+@media(max-width:850px){.es-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.es-form-grid{grid-template-columns:1fr}.es-wide{grid-column:auto}.es-shortcut{min-height:110px}}
+@media print{.es-sidebar,.es-topbar,.es-notice,.es-primary-button,.es-secondary-button,.es-footer{display:none!important}.es-content{padding:0}.es-panel{box-shadow:none;break-inside:avoid}}
