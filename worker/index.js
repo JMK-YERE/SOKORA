@@ -8,7 +8,7 @@ function getDatabase(env) {
   if (!connectionString) throw new Error('HYPERDRIVE binding is missing');
   if (!sqlClient || sqlConnectionString !== connectionString) {
     sqlConnectionString = connectionString;
-    sqlClient = postgres(connectionString, { max: 5, fetch_types: false });
+    sqlClient = postgres(connectionString, { max: 3, fetch_types: false });
   }
   return sqlClient;
 }
@@ -24,12 +24,6 @@ function json(data, status = 200) {
   });
 }
 
-function validCursor(value) {
-  if (value === null || value === '') return null;
-  if (value.length > 80 || !Number.isFinite(Date.parse(value))) return undefined;
-  return value;
-}
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -38,85 +32,36 @@ export default {
     }
 
     if (url.pathname === '/api/health') {
-      try {
-        if (!env.HYPERDRIVE?.connectionString) {
-          return json({ ok: false, service: 'sokora-api', database: 'binding_missing' }, 503);
+      let database = 'not_configured';
+      if (env.HYPERDRIVE?.connectionString) {
+        try {
+          await getDatabase(env)`SELECT 1`;
+          database = 'connected';
+        } catch (error) {
+          console.error('ElimuSmartSystem database health check failed:', error?.message || 'unknown error');
+          database = 'unavailable';
         }
-        await getDatabase(env)`SELECT 1`;
-        return json({ ok: true, service: 'sokora-api', database: 'connected' });
-      } catch (error) {
-        console.error('SOKORA database health check failed:', error?.message || 'unknown error');
-        return json({ ok: false, service: 'sokora-api', database: 'unavailable' }, 503);
       }
+      return json({
+        ok: database === 'connected' || database === 'not_configured',
+        service: 'elimusmart-system',
+        mode: 'offline-first',
+        operationalData: 'browser-local-storage',
+        database,
+      }, database === 'unavailable' ? 503 : 200);
     }
 
-    if (url.pathname === '/api/feed') {
-      const cursor = validCursor(url.searchParams.get('cursor'));
-      if (cursor === undefined) return json({ error: 'INVALID_CURSOR' }, 400);
-
-      try {
-        const db = getDatabase(env);
-        const parsedLimit = Number.parseInt(url.searchParams.get('limit') || '10', 10);
-        const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 30) : 10;
-        const rows = await db`
-          SELECT
-            v.id AS video_id, v.caption, v.video_url, v.thumbnail_url, v.created_at,
-            p.id AS product_id, p.name AS product_name, p.price_tzs, p.currency, p.location,
-            u.id AS seller_id, u.display_name AS seller_name, u.username AS seller_username
-          FROM videos v
-          JOIN products p ON p.id = v.product_id
-          JOIN users u ON u.id = v.seller_id
-          WHERE v.status = 'PUBLISHED'
-            AND p.status = 'ACTIVE'
-            AND u.status = 'ACTIVE'
-            AND (${cursor}::timestamptz IS NULL OR v.created_at < ${cursor}::timestamptz)
-          ORDER BY v.created_at DESC, v.id DESC
-          LIMIT ${limit}
-        `;
-        return json({
-          items: rows,
-          nextCursor: rows.length === limit ? rows[rows.length - 1].created_at : null,
-        });
-      } catch (error) {
-        console.error('SOKORA feed query failed:', error?.message || 'unknown error');
-        return json({ error: 'FEED_UNAVAILABLE' }, 503);
-      }
+    if (url.pathname === '/api/info') {
+      return json({
+        name: 'ElimuSmartSystem',
+        country: 'Tanzania',
+        modules: ['students', 'results', 'fees', 'lesson-plans', 'timetable', 'loans', 'attendance', 'boarding', 'transport', 'parents'],
+        storage: 'browser-local-storage',
+        offlineFirst: true,
+      });
     }
 
-    const productMatch = url.pathname.match(/^\/api\/products\/([^/]+)$/);
-    if (productMatch) {
-      let productId;
-      try {
-        productId = decodeURIComponent(productMatch[1]);
-      } catch {
-        return json({ error: 'INVALID_PRODUCT_ID' }, 400);
-      }
-      if (!productId || productId.length > 80 || /[\u0000-\u001f]/.test(productId)) {
-        return json({ error: 'INVALID_PRODUCT_ID' }, 400);
-      }
-      try {
-        const db = getDatabase(env);
-        const rows = await db`
-          SELECT
-            p.id, p.name, p.description, p.price_tzs, p.currency,
-            p.location, p.created_at,
-            u.id AS seller_id, u.display_name AS seller_name,
-            u.username AS seller_username
-          FROM products p
-          JOIN users u ON u.id = p.seller_id
-          WHERE p.id::text = ${productId}
-            AND p.status = 'ACTIVE'
-            AND u.status = 'ACTIVE'
-          LIMIT 1
-        `;
-        if (!rows.length) return json({ error: 'PRODUCT_NOT_FOUND' }, 404);
-        return json({ product: rows[0] });
-      } catch (error) {
-        console.error('SOKORA product lookup failed:', error?.message || 'unknown error');
-        return json({ error: 'PRODUCT_UNAVAILABLE' }, 503);
-      }
-    }
-
+    if (url.pathname.startsWith('/api/')) return json({ error: 'NOT_FOUND' }, 404);
     return env.ASSETS.fetch(request);
   },
 };
