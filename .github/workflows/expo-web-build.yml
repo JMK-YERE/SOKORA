@@ -25,17 +25,17 @@ jobs:
         run: test -s dist/index.html
       - name: Validate Cloudflare Worker bundle
         run: npx wrangler deploy --dry-run
-      - name: Deploy to existing Cloudflare Worker
+      - name: Deploy to existing Cloudflare Worker using an existing token secret
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/elimusmart-foundation') && env.CLOUDFLARE_API_TOKEN != ''
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN || secrets.CF_API_TOKEN || secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: a1f52dd914e46224f2a3cb7ad46e7338
         run: npx wrangler deploy
-      - name: Explain skipped deployment when token is missing
+      - name: Explain skipped deployment when no recognized existing token secret is available
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/elimusmart-foundation') && env.CLOUDFLARE_API_TOKEN == ''
-        run: echo "Cloudflare deploy skipped. Add CLOUDFLARE_API_TOKEN in GitHub repository Actions secrets."
+        run: echo "Cloudflare deploy skipped: no recognized existing Cloudflare token secret was available."
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_TOKEN || secrets.CF_API_TOKEN || secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
       - name: Upload web build artifact
         uses: actions/upload-artifact@v4
         with:
