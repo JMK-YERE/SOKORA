@@ -8,7 +8,7 @@ INSERT INTO darasahub_subject_catalog(code,label) VALUES ('TEST_SUBJECT','Test s
 INSERT INTO darasahub_curriculum_catalog_subjects(curriculum_id,subject_id,requirement_type,condition_text)
 SELECT c.id,s.id,'CONDITIONAL','Test condition' FROM darasahub_curriculum_versions c CROSS JOIN darasahub_subject_catalog s WHERE c.code='TEST_CURRICULUM' AND s.code='TEST_SUBJECT';
 INSERT INTO darasahub_subject_catalog(code,label) VALUES ('TEST_SUBJECT_2','Second test subject');
-DO $
+DO $$
 BEGIN
  BEGIN
   INSERT INTO darasahub_subject_catalog(code,label) VALUES ('TEST_SUBJECT','Duplicate');
