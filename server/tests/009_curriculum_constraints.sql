@@ -7,7 +7,8 @@ SELECT id,'TEST_CURRICULUM','Test curriculum',2027 FROM darasahub_education_leve
 INSERT INTO darasahub_subject_catalog(code,label) VALUES ('TEST_SUBJECT','Test subject');
 INSERT INTO darasahub_curriculum_catalog_subjects(curriculum_id,subject_id,requirement_type,condition_text)
 SELECT c.id,s.id,'CONDITIONAL','Test condition' FROM darasahub_curriculum_versions c CROSS JOIN darasahub_subject_catalog s WHERE c.code='TEST_CURRICULUM' AND s.code='TEST_SUBJECT';
-DO $$
+INSERT INTO darasahub_subject_catalog(code,label) VALUES ('TEST_SUBJECT_2','Second test subject');
+DO $
 BEGIN
  BEGIN
   INSERT INTO darasahub_subject_catalog(code,label) VALUES ('TEST_SUBJECT','Duplicate');
@@ -16,9 +17,9 @@ BEGIN
  END;
  BEGIN
   INSERT INTO darasahub_curriculum_catalog_subjects(curriculum_id,subject_id,requirement_type)
-  SELECT c.id,s.id,'CONDITIONAL' FROM darasahub_curriculum_versions c CROSS JOIN darasahub_subject_catalog s WHERE c.code='TEST_CURRICULUM' AND s.code='TEST_SUBJECT';
+  SELECT c.id,s.id,'CONDITIONAL' FROM darasahub_curriculum_versions c CROSS JOIN darasahub_subject_catalog s WHERE c.code='TEST_CURRICULUM' AND s.code='TEST_SUBJECT_2';
   RAISE EXCEPTION 'invalid registration was accepted';
- EXCEPTION WHEN check_violation OR unique_violation THEN NULL;
+ EXCEPTION WHEN check_violation THEN NULL;
  END;
 END $$;
 ROLLBACK;
