@@ -12,6 +12,7 @@ import readiness from './results-readiness.js';
 import curriculum from './curriculum-api.js';
 import catalog from './curriculum-catalog-api.js';
 import attendance from './attendance.js';
+import family from './family-portal.js';
 import {checkDatabase} from './db.js';
 import {sameOrigin,browserLogin} from './browser-session.js';
 import path from 'node:path';
@@ -30,7 +31,7 @@ app.get('/health/ready',async(_req,res)=>{
   res.status(200).json({status:'ready'});
  } catch {res.status(503).json({status:'not_ready'});}
 });
-app.use('/api',sameOrigin,browserLogin,base,student,registration,academic,teacher,approval,readiness,curriculum,catalog,attendance);
+app.use('/api',sameOrigin,browserLogin,base,student,registration,academic,teacher,approval,readiness,curriculum,catalog,attendance,family);
 app.use((err,req,res,next)=>{
  if(err.type==='entity.parse.failed')return res.status(400).json({error:'INVALID_JSON'});
  if(err.type==='entity.too.large')return res.status(413).json({error:'PAYLOAD_TOO_LARGE'});
