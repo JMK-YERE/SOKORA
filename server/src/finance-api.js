@@ -4,12 +4,13 @@ import {authenticate} from './darasahub.js';
 const router=express.Router();
 const staff=new Set(['SCHOOL_ADMIN','HEADTEACHER']);
 const id=v=>typeof v==='string'&&/^[1-9]\d{0,17}$/.test(v);
+const validDate=v=>{if(typeof v!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(v))return false;const d=new Date(v);return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;};
 const amount=v=>typeof v==='string'&&/^(?:0|[1-9]\d{0,10})(?:\.\d{1,2})?$/.test(v)&&Number(v)>0;
 router.use(authenticate);
 router.use((req,res,next)=>{res.set('Cache-Control','no-store');if(!staff.has(req.schoolAuth.role))return res.status(403).json({error:'FORBIDDEN'});if(!pool)return res.status(503).json({error:'DATABASE_UNAVAILABLE'});next();});
 router.post('/finance/invoices',async(req,res)=>{
  const {studentId,description,dueDate}=req.body||{},value=req.body?.amount;
- if(!id(studentId)||typeof description!=='string'||!description.trim()||description.trim().length>200||!amount(value)||typeof dueDate!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)||new Date(dueDate).toISOString().slice(0,10)!==dueDate)return res.status(400).json({error:'INVALID_INPUT'});
+ if(!id(studentId)||typeof description!=='string'||!description.trim()||description.trim().length>200||!amount(value)||!validDate(dueDate))return res.status(400).json({error:'INVALID_INPUT'});
  try{const q=await pool.query('INSERT INTO darasahub_invoices(school_id,student_id,description,amount,due_date) VALUES($1,$2,$3,$4,$5) RETURNING id,amount,due_date',[req.schoolAuth.schoolId,studentId,description.trim(),value,dueDate]);res.status(201).json({invoice:q.rows[0]});}catch(e){res.status(e.code==='23503'?404:503).json({error:e.code==='23503'?'STUDENT_NOT_FOUND':'DATABASE_UNAVAILABLE'});}
 });
 router.post('/finance/payments',async(req,res)=>{
