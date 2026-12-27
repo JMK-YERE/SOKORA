@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s);
 const labels={SCHOOL_ADMIN:'Utawala wa shule',HEADTEACHER:'Mkuu wa shule',TEACHER:'Mwalimu',STUDENT:'Mwanafunzi',PARENT:'Mzazi'};
-const menus={SCHOOL_ADMIN:[['home','Dashibodi'],['students','Wanafunzi'],['register','Sajili mwanafunzi'],['classes','Madarasa'],['enroll','Uandikishaji'],['pin','Weka PIN'],['publish','Chapisha matokeo']],HEADTEACHER:[['home','Dashibodi'],['students','Wanafunzi'],['register','Sajili mwanafunzi'],['classes','Madarasa'],['enroll','Uandikishaji'],['pin','Weka PIN'],['publish','Chapisha matokeo']],TEACHER:[['home','Dashibodi'],['assignments','Masomo yangu'],['marks','Ingiza alama'],['takeAttendance','Weka mahudhurio']],STUDENT:[['home','Dashibodi'],['profile','Taarifa zangu'],['results','Matokeo yangu'],['attendance','Mahudhurio yangu']],PARENT:[['home','Dashibodi']]};
+const menus={SCHOOL_ADMIN:[['home','Dashibodi'],['students','Wanafunzi'],['register','Sajili mwanafunzi'],['classes','Madarasa'],['enroll','Uandikishaji'],['pin','Weka PIN'],['publish','Chapisha matokeo'],['mkeka','Mkeka wa darasa'],['report','Ripoti ya mwanafunzi']],HEADTEACHER:[['home','Dashibodi'],['students','Wanafunzi'],['register','Sajili mwanafunzi'],['classes','Madarasa'],['enroll','Uandikishaji'],['pin','Weka PIN'],['publish','Chapisha matokeo']],TEACHER:[['home','Dashibodi'],['assignments','Masomo yangu'],['marks','Ingiza alama'],['takeAttendance','Weka mahudhurio']],STUDENT:[['home','Dashibodi'],['profile','Taarifa zangu'],['results','Matokeo yangu'],['attendance','Mahudhurio yangu']],PARENT:[['home','Dashibodi'],['children','Watoto wangu']]};
 let role=null;
 function msg(s){$('#message').textContent=s||'';}
 async function api(path,method='GET',body){
@@ -19,6 +19,9 @@ async function page(key){
  $('#pageTitle').textContent=item[1];$('#pageIntro').textContent='';
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.key===key));
  try{
+ if(key==='children'){const d=await api('/parent/children');p.append(table(d.children,[['admission_no','Namba'],['full_name','Jina']]));}
+ if(key==='mkeka')p.append(form([['classId','Class ID'],['year','Mwaka','number'],['term','Muhula']],async d=>{const x=await api('/reports/mkeka?'+new URLSearchParams(d));const old=p.querySelector('table');old?.remove();p.append(table(x.students,[['admissionNo','Namba'],['name','Jina'],['total','Jumla'],['average','Wastani']]));}));
+ if(key==='report')p.append(form([['id','Student ID'],['year','Mwaka','number']],async d=>{const x=await api('/reports/student/'+encodeURIComponent(d.id)+'?year='+encodeURIComponent(d.year));const old=p.querySelector('table');old?.remove();p.append(table(x.results,[['class_name','Darasa'],['term','Muhula'],['subject','Somo'],['score','Alama']]));}));
  if(key==='home'){p.textContent='Chagua huduma kwenye menyu. Taarifa zinapatikana kulingana na ruhusa ya akaunti yako.';return;}
  if(key==='students'){const d=await api('/students');p.append(table(d.students,[['admission_no','Namba'],['full_name','Jina']]));}
  if(key==='register')p.append(form([['admissionNo','Namba ya usajili'],['fullName','Jina kamili']],d=>api('/students','POST',d)));
