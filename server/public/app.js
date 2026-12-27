@@ -1,6 +1,8 @@
 const $=s=>document.querySelector(s);
 const labels={SCHOOL_ADMIN:'Utawala wa shule',HEADTEACHER:'Mkuu wa shule',TEACHER:'Mwalimu',STUDENT:'Mwanafunzi',PARENT:'Mzazi'};
 const menus={SCHOOL_ADMIN:[['home','Dashibodi'],['students','Wanafunzi'],['register','Sajili mwanafunzi'],['classes','Madarasa'],['enroll','Uandikishaji'],['pin','Weka PIN'],['publish','Chapisha matokeo'],['mkeka','Mkeka wa darasa'],['report','Ripoti ya mwanafunzi']],HEADTEACHER:[['home','Dashibodi'],['students','Wanafunzi'],['register','Sajili mwanafunzi'],['classes','Madarasa'],['enroll','Uandikishaji'],['pin','Weka PIN'],['publish','Chapisha matokeo']],TEACHER:[['home','Dashibodi'],['assignments','Masomo yangu'],['marks','Ingiza alama'],['takeAttendance','Weka mahudhurio']],STUDENT:[['home','Dashibodi'],['profile','Taarifa zangu'],['results','Matokeo yangu'],['attendance','Mahudhurio yangu']],PARENT:[['home','Dashibodi'],['children','Watoto wangu']]};
+for(const r of ['SCHOOL_ADMIN','HEADTEACHER'])menus[r].push(...[['fees','Ada'],['payment','Rekodi malipo'],['rooms','Vyumba vya bweni'],['boarding','Panga bweni'],['sms','Ujumbe SMS']]);
+menus.HEADTEACHER.push(['mkeka','Mkeka wa darasa'],['report','Ripoti ya mwanafunzi']);
 let role=null;
 function msg(s){$('#message').textContent=s||'';}
 async function api(path,method='GET',body){
@@ -22,6 +24,11 @@ async function page(key){
  if(key==='children'){const d=await api('/parent/children');p.append(table(d.children,[['admission_no','Namba'],['full_name','Jina']]));}
  if(key==='mkeka')p.append(form([['classId','Class ID'],['year','Mwaka','number'],['term','Muhula']],async d=>{const x=await api('/reports/mkeka?'+new URLSearchParams(d));const old=p.querySelector('table');old?.remove();p.append(table(x.students,[['admissionNo','Namba'],['name','Jina'],['total','Jumla'],['average','Wastani']]));}));
  if(key==='report')p.append(form([['id','Student ID'],['year','Mwaka','number']],async d=>{const x=await api('/reports/student/'+encodeURIComponent(d.id)+'?year='+encodeURIComponent(d.year));const old=p.querySelector('table');old?.remove();p.append(table(x.results,[['class_name','Darasa'],['term','Muhula'],['subject','Somo'],['score','Alama']]));}));
+ if(key==='fees')p.append(form([['studentId','Student ID'],['description','Maelezo'],['amount','Kiasi TSh'],['dueDate','Mwisho wa malipo','date']],d=>api('/finance/invoices','POST',d)));
+ if(key==='payment')p.append(form([['invoiceId','Invoice ID'],['amount','Kiasi TSh'],['reference','Namba ya kumbukumbu']],d=>api('/finance/payments','POST',d)));
+ if(key==='rooms'){const d=await api('/boarding/rooms?year='+new Date().getFullYear());p.append(table(d.rooms,[['name','Chumba'],['capacity','Nafasi'],['occupied','Waliopewa']]));p.append(form([['name','Jina la chumba'],['capacity','Nafasi','number']],d=>api('/boarding/rooms','POST',{...d,capacity:Number(d.capacity)})));}
+ if(key==='boarding')p.append(form([['studentId','Student ID'],['roomId','Room ID'],['academicYear','Mwaka','number']],d=>api('/boarding/assignments','POST',{...d,academicYear:Number(d.academicYear)})));
+ if(key==='sms')p.append(form([['recipient','Simu (+255...)'],['message','Ujumbe']],d=>api('/sms/queue','POST',d)));
  if(key==='home'){p.textContent='Chagua huduma kwenye menyu. Taarifa zinapatikana kulingana na ruhusa ya akaunti yako.';return;}
  if(key==='students'){const d=await api('/students');p.append(table(d.students,[['admission_no','Namba'],['full_name','Jina']]));}
  if(key==='register')p.append(form([['admissionNo','Namba ya usajili'],['fullName','Jina kamili']],d=>api('/students','POST',d)));
