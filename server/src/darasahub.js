@@ -20,20 +20,23 @@ router.post('/login', async (req,res) => {
   if (typeof schoolCode !== 'string' || typeof email !== 'string' || typeof password !== 'string' || password.length > 128) return res.status(400).json({error:'INVALID_INPUT'});
   try {
     const key=secret();
-    const q=await pool.query(`SELECT u.id,u.school_id,u.role,u.password_hash FROM darasahub_users u JOIN darasahub_schools s ON s.id=u.school_id WHERE s.code=$1 AND lower(u.email)=lower($2) AND u.active=true AND s.active=true`,[schoolCode.trim(),email.trim()]);
+    const q=await pool.query(`SELECT u.id,u.school_id,u.role,u.password_hash,u.auth_version FROM darasahub_users u JOIN darasahub_schools s ON s.id=u.school_id WHERE s.code=$1 AND lower(u.email)=lower($2) AND u.active=true AND s.active=true`,[schoolCode.trim(),email.trim()]);
     const u=q.rows[0];
-    if (!u || !(await bcrypt.compare(password,u.password_hash))) return res.status(401).json({error:'INVALID_CREDENTIALS'});
-    const token=jwt.sign({sub:String(u.id),schoolId:String(u.school_id),role:u.role},key,{expiresIn:'8h',issuer:'darasahub',audience:'darasahub'});
+    if (!u || u.role==='STUDENT' || !(await bcrypt.compare(password,u.password_hash))) return res.status(401).json({error:'INVALID_CREDENTIALS'});
+    const token=jwt.sign({sub:String(u.id),schoolId:String(u.school_id),role:u.role,authVersion:u.auth_version},key,{expiresIn:'8h',issuer:'darasahub',audience:'darasahub'});
     return res.json({token,tokenType:'Bearer'});
   } catch(e) { console.error(e.message); return res.status(500).json({error:'LOGIN_FAILED'}); }
 });
-export function authenticate(req,res,next) {
+export async function authenticate(req,res,next) {
   try {
     const token=(req.get('authorization')||'').replace(/^Bearer\s+/i,'');
     const claims=jwt.verify(token,secret(),{issuer:'darasahub',audience:'darasahub',algorithms:['HS256']});
-    if (!roles.includes(claims.role) || !claims.schoolId) throw Error('Invalid claims');
+    if (!roles.includes(claims.role) || !claims.schoolId || !claims.sub || !Number.isInteger(claims.authVersion)) throw Error('Invalid claims');
+    if (!pool) return res.status(503).json({error:'SERVICE_UNAVAILABLE'});
+    const q=await pool.query('SELECT 1 FROM darasahub_users u JOIN darasahub_schools s ON s.id=u.school_id WHERE u.id=$1 AND u.school_id=$2 AND u.role=$3 AND u.auth_version=$4 AND u.active AND s.active',[claims.sub,claims.schoolId,claims.role,claims.authVersion]);
+    if (!q.rowCount) return res.status(401).json({error:'UNAUTHORIZED'});
     req.schoolAuth=claims; next();
-  } catch { res.status(401).json({error:'UNAUTHORIZED'}); }
+  } catch(e) { if(e.name==='JsonWebTokenError'||e.name==='TokenExpiredError'||e.message==='Invalid claims') return res.status(401).json({error:'UNAUTHORIZED'}); res.status(503).json({error:'SERVICE_UNAVAILABLE'}); }
 }
 router.get('/students',authenticate,async(req,res)=>{
   if (!pool) return res.status(503).json({error:'DATABASE_NOT_CONFIGURED'});
