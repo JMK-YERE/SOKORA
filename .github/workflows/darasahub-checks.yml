@@ -19,7 +19,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --ignore-scripts
-      - run: node --check src/assessment-entry.js
-      - run: node --check src/results-approval.js
-      - run: node --check src/curriculum-readiness.js
-      - run: node --test tests/readiness-policy.test.js tests/attendance-date.test.js
+      - run: for f in src/*.js public/*.js; do node --check "$f"; done
+      - run: npm run darasahub:test
