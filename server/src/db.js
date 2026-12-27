@@ -4,7 +4,7 @@ const { Pool } = pg;
 function tlsConfig(){
  if(!process.env.DATABASE_URL)return undefined;
  const host=new URL(process.env.DATABASE_URL).hostname;
- if(['localhost','127.0.0.1','::1'].includes(host))return false;
+ if(['localhost','127.0.0.1','::1','[::1]'].includes(host))return false;
  return {rejectUnauthorized:true,...(process.env.DATABASE_CA?{ca:process.env.DATABASE_CA.replace(/\\n/g,'\n')}:{})};
 }
 
