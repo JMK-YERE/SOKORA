@@ -1,4 +1,5 @@
 BEGIN;
+ALTER TABLE darasahub_enrollments ADD CONSTRAINT darasahub_enrollments_school_id_unique UNIQUE(school_id,id);
 CREATE TABLE darasahub_attendance (
  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  school_id BIGINT NOT NULL,
