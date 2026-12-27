@@ -1,0 +1,25 @@
+name: DarasaHub checks
+on:
+  push:
+    branches: [darasahub-system]
+    paths: ['server/**', '.github/workflows/darasahub-checks.yml']
+  pull_request:
+    paths: ['server/**', '.github/workflows/darasahub-checks.yml']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts
+      - run: node --check src/assessment-entry.js
+      - run: node --check src/results-approval.js
+      - run: node --check src/curriculum-readiness.js
+      - run: node --test tests/readiness-policy.test.js tests/attendance-date.test.js
