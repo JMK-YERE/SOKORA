@@ -40,7 +40,7 @@ export async function authenticate(req,res,next) {
   } catch(e) { if(e.name==='JsonWebTokenError'||e.name==='TokenExpiredError'||e.message==='Invalid claims') return res.status(401).json({error:'UNAUTHORIZED'}); res.status(503).json({error:'SERVICE_UNAVAILABLE'}); }
 }
 router.get('/session',authenticate,(req,res)=>{res.set('Cache-Control','no-store').json({role:req.schoolAuth.role});});
-router.post('/logout',authenticate,(req,res)=>{clearSession(res);res.set('Cache-Control','no-store').json({ok:true});});
+router.post('/logout',authenticate,async(req,res)=>{try{await pool.query('UPDATE darasahub_users SET auth_version=auth_version+1 WHERE id=$1 AND school_id=$2 AND auth_version=$3',[req.schoolAuth.sub,req.schoolAuth.schoolId,req.schoolAuth.authVersion]);clearSession(res);res.set('Cache-Control','no-store').json({ok:true});}catch{res.status(503).json({error:'SERVICE_UNAVAILABLE'});}});
 router.get('/students',authenticate,async(req,res)=>{
   if (!pool) return res.status(503).json({error:'DATABASE_NOT_CONFIGURED'});
   if (!['SCHOOL_ADMIN','HEADTEACHER','TEACHER'].includes(req.schoolAuth.role)) return res.status(403).json({error:'FORBIDDEN'});
