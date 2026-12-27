@@ -47,7 +47,7 @@ jobs:
       - name: Apply school migrations in order
         run: |
           set -eu
-          for file in server/migrations/0{03,04,05,06,07,08,09,10,11}_*.sql; do
+          for file in server/migrations/0{03,04,05,06,07,08,09,10,11,12}_*.sql; do
             test -f "$file"
             psql -X -v ON_ERROR_STOP=1 -f "$file"
           done
