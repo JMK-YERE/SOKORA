@@ -19,7 +19,7 @@ router.post('/finance/payments',async(req,res)=>{
  let c;try{c=await pool.connect();await c.query('BEGIN');
  const invoice=await c.query('SELECT amount FROM darasahub_invoices WHERE school_id=$1 AND id=$2 FOR UPDATE',[req.schoolAuth.schoolId,invoiceId]);
  if(!invoice.rowCount){await c.query('ROLLBACK');return res.status(404).json({error:'INVOICE_NOT_FOUND'});}
- const balance=await c.query('SELECT $3::numeric-i.amount+COALESCE(sum(p.amount),0) AS excess FROM darasahub_invoices i LEFT JOIN darasahub_payments p ON p.school_id=i.school_id AND p.invoice_id=i.id WHERE i.school_id=$1 AND i.id=$2 GROUP BY i.amount',[req.schoolAuth.schoolId,invoiceId,value]);
+ const balance=await c.query('SELECT $3::numeric-i.amount+COALESCE((SELECT sum(p.amount) FROM darasahub_payments p WHERE p.school_id=i.school_id AND p.invoice_id=i.id),0) AS excess FROM darasahub_invoices i WHERE i.school_id=$1 AND i.id=$2',[req.schoolAuth.schoolId,invoiceId,value]);
  if(Number(balance.rows[0].excess)>0){await c.query('ROLLBACK');return res.status(409).json({error:'OVERPAYMENT'});}
  const q=await c.query('INSERT INTO darasahub_payments(school_id,invoice_id,amount,reference) VALUES($1,$2,$3,$4) RETURNING id,amount,received_at',[req.schoolAuth.schoolId,invoiceId,value,reference.trim()]);await c.query('COMMIT');res.status(201).json({payment:q.rows[0]});
  }catch(e){if(c)await c.query('ROLLBACK').catch(()=>{});res.status(e.code==='23505'?409:503).json({error:e.code==='23505'?'DUPLICATE_REFERENCE':'DATABASE_UNAVAILABLE'});}finally{c?.release();}
