@@ -1,0 +1,37 @@
+const $=s=>document.querySelector(s);
+const labels={SCHOOL_ADMIN:'Utawala wa shule',HEADTEACHER:'Mkuu wa shule',TEACHER:'Mwalimu',STUDENT:'Mwanafunzi',PARENT:'Mzazi'};
+const menus={SCHOOL_ADMIN:[['home','Dashibodi'],['students','Wanafunzi'],['register','Sajili mwanafunzi'],['classes','Madarasa'],['enroll','Uandikishaji']],HEADTEACHER:[['home','Dashibodi'],['students','Wanafunzi'],['register','Sajili mwanafunzi'],['classes','Madarasa'],['enroll','Uandikishaji']],TEACHER:[['home','Dashibodi'],['assignments','Masomo yangu'],['marks','Ingiza alama']],STUDENT:[['home','Dashibodi'],['profile','Taarifa zangu'],['results','Matokeo yangu'],['attendance','Mahudhurio yangu']],PARENT:[['home','Dashibodi']]};
+let role=null;
+function msg(s){$('#message').textContent=s||'';}
+async function api(path,method='GET',body){
+ const r=await fetch('/api'+path,{method,credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+ if(r.status===401){showLogin();throw Error('Tafadhali ingia tena.');}
+ if(!r.ok){let e={};try{e=await r.json();}catch{}throw Error(e.error||'Ombi halikukamilika ('+r.status+')');}
+ return r.json();
+}
+function showLogin(){role=null;$('#login').hidden=false;$('#workspace').hidden=true;$('#logout').hidden=true;history.replaceState({},'', '/login');}
+function field(name,label,type='text'){const l=document.createElement('label');l.textContent=label;const i=document.createElement('input');i.name=name;i.type=type;i.required=true;l.append(i);return l;}
+function form(fields,action){const f=document.createElement('form');for(const x of fields)f.append(field(...x));const b=document.createElement('button');b.className='primary';b.textContent='Hifadhi';f.append(b);f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await action(Object.fromEntries(new FormData(f)));f.reset();msg('Imehifadhiwa.');}catch(e){msg(e.message);}finally{b.disabled=false;}};return f;}
+function table(rows,cols){if(!rows.length)return document.createTextNode('Hakuna taarifa.');const t=document.createElement('table'),head=t.createTHead().insertRow();for(const [,label] of cols){const th=document.createElement('th');th.textContent=label;head.append(th);}const b=t.createTBody();for(const row of rows){const tr=b.insertRow();for(const [k] of cols)tr.insertCell().textContent=row[k]??'—';}return t;}
+async function page(key){
+ const p=$('#panel');p.replaceChildren();msg('');
+ const item=(menus[role]||[]).find(x=>x[0]===key);if(!item)return;
+ $('#pageTitle').textContent=item[1];$('#pageIntro').textContent='';
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.key===key));
+ try{
+ if(key==='home'){p.textContent='Chagua huduma kwenye menyu. Taarifa zinapatikana kulingana na ruhusa ya akaunti yako.';return;}
+ if(key==='students'){const d=await api('/students');p.append(table(d.students,[['admission_no','Namba'],['full_name','Jina']]));}
+ if(key==='register')p.append(form([['admissionNo','Namba ya usajili'],['fullName','Jina kamili']],d=>api('/students','POST',d)));
+ if(key==='classes')p.append(form([['name','Jina la darasa']],d=>api('/classes','POST',d)));
+ if(key==='enroll')p.append(form([['studentId','Student ID'],['classId','Class ID'],['academicYear','Mwaka','number']],d=>api('/enrollments','POST',{...d,academicYear:Number(d.academicYear)})));
+ if(key==='assignments'){const d=await api('/teacher/assignments');p.append(table(d.assignments,[['class_name','Darasa'],['subject','Somo'],['academic_year','Mwaka']]));}
+ if(key==='marks')p.append(form([['studentId','Student ID'],['classId','Class ID'],['subject','Somo'],['term','Muhula'],['academicYear','Mwaka','number'],['score','Alama','number']],d=>api('/teacher/results','PUT',{...d,academicYear:Number(d.academicYear),score:Number(d.score)})));
+ if(key==='profile'){const d=await api('/student/me');p.append(table([d.student],[['admission_no','Namba'],['full_name','Jina']]));}
+ if(key==='results'){p.append(form([['year','Mwaka','number']],async d=>{const x=await api('/student/results?year='+encodeURIComponent(d.year));p.querySelector('table')?.remove();p.append(table(x.results,[['subject','Somo'],['term','Muhula'],['score','Alama']]));}));}
+ if(key==='attendance'){const d=await api('/student/attendance');p.append(table(d.attendance,[['attendance_date','Tarehe'],['status','Hali']]));}
+ }catch(e){p.textContent=e.message;}
+}
+function showWorkspace(r){role=r;if(!menus[r]){showLogin();msg('Huduma ya akaunti hii haijawezeshwa.');return;}$('#login').hidden=true;$('#workspace').hidden=false;$('#logout').hidden=false;$('#role').textContent=labels[r];const nav=$('#nav');nav.replaceChildren();for(const [k,l] of menus[r]){const b=document.createElement('button');b.dataset.key=k;b.textContent=l;b.onclick=()=>page(k);nav.append(b);}history.replaceState({},'', '/dashboard');page('home');}
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;msg('');const d=Object.fromEntries(new FormData(e.target));const student=/^\d{6,8}$/.test(d.credential);try{await api(student?'/student/login':'/login','POST',student?{schoolCode:d.schoolCode,admissionNo:d.identity,pin:d.credential}:{schoolCode:d.schoolCode,email:d.identity,password:d.credential});const session=await api('/session');showWorkspace(session.role);e.target.reset();}catch(e){msg(e.message);}finally{b.disabled=false;}};
+$('#logout').onclick=async()=>{try{await api('/logout','POST',{});}catch{}showLogin();};
+try{const session=await api('/session');showWorkspace(session.role);}catch{showLogin();}
