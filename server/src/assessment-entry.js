@@ -12,6 +12,7 @@ import readiness from './results-readiness.js';
 import curriculum from './curriculum-api.js';
 import catalog from './curriculum-catalog-api.js';
 import attendance from './attendance.js';
+import {checkDatabase} from './db.js';
 import {sameOrigin,browserLogin} from './browser-session.js';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -21,6 +22,14 @@ app.use(helmet());
 const origins=(process.env.CORS_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
 app.use(cors({origin(origin,cb){cb(null,!origin||origins.includes(origin));}}));
 app.use(express.json({limit:'64kb'}));
+app.get('/health/live',(_req,res)=>res.status(200).json({status:'live'}));
+app.get('/health/ready',async(_req,res)=>{
+ try {
+  if(!process.env.DATABASE_URL || !process.env.SESSION_SECRET || !process.env.PUBLIC_ORIGIN) throw new Error('configuration');
+  if(!await checkDatabase()) throw new Error('database');
+  res.status(200).json({status:'ready'});
+ } catch {res.status(503).json({status:'not_ready'});}
+});
 app.use('/api',sameOrigin,browserLogin,base,student,registration,academic,teacher,approval,readiness,curriculum,catalog,attendance);
 app.use((err,req,res,next)=>{
  if(err.type==='entity.parse.failed')return res.status(400).json({error:'INVALID_JSON'});
