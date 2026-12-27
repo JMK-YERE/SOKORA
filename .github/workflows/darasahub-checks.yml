@@ -55,3 +55,5 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f server/tests/009_curriculum_constraints.sql
       - name: Verify all school tables and transaction rollback
         run: psql -X -v ON_ERROR_STOP=1 -f server/tests/postgres_smoke.sql
+      - name: Verify tenant finance and boarding constraints
+        run: psql -X -v ON_ERROR_STOP=1 -f server/tests/tenant_finance_constraints.sql
