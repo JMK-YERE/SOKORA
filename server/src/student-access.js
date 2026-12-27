@@ -12,7 +12,7 @@ router.post('/student/login',async(req,res)=>{
  if(!pool)return res.status(503).json({error:'SERVICE_UNAVAILABLE'});
  try{
  const secret=key();
- const result=await pool.query(`SELECT a.id,a.user_id,a.pin_hash,a.locked_until,s.id AS student_id,s.school_id
+ const result=await pool.query(`SELECT a.id,a.user_id,a.pin_hash,a.locked_until,u.auth_version,s.id AS student_id,s.school_id
  FROM darasahub_schools h JOIN darasahub_students s ON s.school_id=h.id
  JOIN darasahub_student_accounts a ON a.school_id=s.school_id AND a.student_id=s.id
  JOIN darasahub_users u ON u.school_id=a.school_id AND u.id=a.user_id
@@ -22,11 +22,12 @@ router.post('/student/login',async(req,res)=>{
  if(!dummy)throw Error('Dummy hash configuration');
  const ok=await bcrypt.compare(pin,a?.pin_hash||dummy);
  if(!a||!ok|| (a.locked_until&&new Date(a.locked_until)>new Date())){
- if(a)await pool.query(`UPDATE darasahub_student_accounts SET failed_attempts=failed_attempts+1,locked_until=CASE WHEN failed_attempts+1>=5 THEN now()+interval '15 minutes' ELSE locked_until END WHERE id=$1`,[a.id]);
+ if(a)await pool.query(`UPDATE darasahub_student_accounts SET failed_attempts=CASE WHEN locked_until IS NOT NULL AND locked_until<=now() THEN 1 ELSE failed_attempts+1 END,locked_until=CASE WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until<=now() THEN 1 ELSE failed_attempts+1 END)>=5 THEN now()+interval '15 minutes' ELSE NULL END WHERE id=$1 AND (locked_until IS NULL OR locked_until<=now())`,[a.id]);
  return res.status(401).json({error:'INVALID_CREDENTIALS'});
  }
- await pool.query('UPDATE darasahub_student_accounts SET failed_attempts=0,locked_until=NULL WHERE id=$1',[a.id]);
- const token=jwt.sign({sub:String(a.user_id),schoolId:String(a.school_id),studentId:String(a.student_id),role:'STUDENT'},secret,{algorithm:'HS256',expiresIn:'30m',issuer:'darasahub',audience:'darasahub'});
+ const reset=await pool.query('UPDATE darasahub_student_accounts SET failed_attempts=0,locked_until=NULL WHERE id=$1 AND active AND (locked_until IS NULL OR locked_until<=now())',[a.id]);
+ if(!reset.rowCount)return res.status(401).json({error:'INVALID_CREDENTIALS'});
+ const token=jwt.sign({sub:String(a.user_id),schoolId:String(a.school_id),studentId:String(a.student_id),role:'STUDENT',authVersion:a.auth_version},secret,{algorithm:'HS256',expiresIn:'30m',issuer:'darasahub',audience:'darasahub'});
  await pool.query("INSERT INTO darasahub_student_access_audit(school_id,student_id,event) VALUES($1,$2,'LOGIN')",[a.school_id,a.student_id]);
  res.set('Cache-Control','no-store').json({token,tokenType:'Bearer',expiresIn:1800});
  }catch(e){console.error('Student login:',e.message);res.status(503).json({error:'SERVICE_UNAVAILABLE'});}
