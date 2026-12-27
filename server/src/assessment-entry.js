@@ -9,13 +9,14 @@ import academic from './academic-api.js';
 import teacher from './teacher-assessment.js';
 import approval from './results-approval.js';
 import readiness from './results-readiness.js';
+import curriculum from './curriculum-api.js';
 const app=express();
 app.disable('x-powered-by');
 app.use(helmet());
 const origins=(process.env.CORS_ORIGINS||'').split(',').map(s=>s.trim()).filter(Boolean);
 app.use(cors({origin(origin,cb){cb(null,!origin||origins.includes(origin));}}));
 app.use(express.json({limit:'64kb'}));
-app.use('/api',base,student,registration,academic,teacher,approval,readiness);
+app.use('/api',base,student,registration,academic,teacher,approval,readiness,curriculum);
 app.use((err,req,res,next)=>{
  if(err.type==='entity.parse.failed')return res.status(400).json({error:'INVALID_JSON'});
  if(err.type==='entity.too.large')return res.status(413).json({error:'PAYLOAD_TOO_LARGE'});
