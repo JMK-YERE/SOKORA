@@ -32,8 +32,9 @@ router.put('/students/:id/pin',authenticate,allowed,async(req,res)=>{
  try{
  const hash=await bcrypt.hash(pin,12);
  client=await pool.connect();await client.query('BEGIN');
- const q=await client.query('UPDATE darasahub_student_accounts SET pin_hash=$1,pin_changed_at=now(),failed_attempts=0,locked_until=NULL WHERE school_id=$2 AND student_id=$3 AND active RETURNING student_id',[hash,req.schoolAuth.schoolId,id]);
+ const q=await client.query('UPDATE darasahub_student_accounts SET pin_hash=$1,pin_changed_at=now(),failed_attempts=0,locked_until=NULL WHERE school_id=$2 AND student_id=$3 AND active RETURNING student_id,user_id',[hash,req.schoolAuth.schoolId,id]);
  if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'NOT_FOUND'});}
+ await client.query('UPDATE darasahub_users SET auth_version=auth_version+1 WHERE school_id=$1 AND id=$2',[req.schoolAuth.schoolId,q.rows[0].user_id]);
  await client.query("INSERT INTO darasahub_student_access_audit(school_id,student_id,event) VALUES($1,$2,'PIN_SET')",[req.schoolAuth.schoolId,id]);
  await client.query('COMMIT');res.set('Cache-Control','no-store').json({ok:true});
  }catch{if(client)await client.query('ROLLBACK').catch(()=>{});res.status(503).json({error:'SERVICE_UNAVAILABLE'});}finally{client?.release();}
