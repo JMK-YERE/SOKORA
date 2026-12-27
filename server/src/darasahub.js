@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { pool } from './db.js';
+import {readSession,clearSession} from './browser-session.js';
 
 const router = express.Router();
 const roles = ['SCHOOL_ADMIN','HEADTEACHER','TEACHER','STUDENT','PARENT'];
@@ -29,7 +30,7 @@ router.post('/login', async (req,res) => {
 });
 export async function authenticate(req,res,next) {
   try {
-    const token=(req.get('authorization')||'').replace(/^Bearer\s+/i,'');
+    const token=(req.get('authorization')||'').replace(/^Bearer\s+/i,'')||readSession(req);
     const claims=jwt.verify(token,secret(),{issuer:'darasahub',audience:'darasahub',algorithms:['HS256']});
     if (!roles.includes(claims.role) || !claims.schoolId || !claims.sub || !Number.isInteger(claims.authVersion)) throw Error('Invalid claims');
     if (!pool) return res.status(503).json({error:'SERVICE_UNAVAILABLE'});
@@ -38,6 +39,8 @@ export async function authenticate(req,res,next) {
     req.schoolAuth=claims; next();
   } catch(e) { if(e.name==='JsonWebTokenError'||e.name==='TokenExpiredError'||e.message==='Invalid claims') return res.status(401).json({error:'UNAUTHORIZED'}); res.status(503).json({error:'SERVICE_UNAVAILABLE'}); }
 }
+router.get('/session',authenticate,(req,res)=>{res.set('Cache-Control','no-store').json({role:req.schoolAuth.role});});
+router.post('/logout',authenticate,(req,res)=>{clearSession(res);res.set('Cache-Control','no-store').json({ok:true});});
 router.get('/students',authenticate,async(req,res)=>{
   if (!pool) return res.status(503).json({error:'DATABASE_NOT_CONFIGURED'});
   if (!['SCHOOL_ADMIN','HEADTEACHER','TEACHER'].includes(req.schoolAuth.role)) return res.status(403).json({error:'FORBIDDEN'});
